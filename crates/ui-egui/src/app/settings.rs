@@ -256,8 +256,8 @@ pub struct PdfCraftSettings {
 }
 
 impl Settings for PdfCraftSettings {
-    const APP_ID: &'static str = "pdfcraft";
-    const FOLDER_NAME: &'static str = "PdfCraft";
+    const APP_ID: &'static str = if cfg!(target_os = "macos") { "pdfcraft-sc" } else { "pdfcraft" };
+    const FOLDER_NAME: &'static str = if cfg!(target_os = "macos") { "PdfCraft SC" } else { "PdfCraft" };
     const SCHEMA_VERSION: u32 = 1;
     const PORTABLE_MARKERS: &'static [&'static str] = &["portable.txt", "PdfCraft.portable"];
     const PORTABLE_DIR: &'static str = "PdfCraftData";
@@ -357,7 +357,7 @@ fn legacy_folders(resolved: &craft::settings::Resolved) -> Vec<PathBuf> {
     // A portable 0.22 installation kept app.ron alongside its own data. Importing
     // a desktop profile here would both lose that installation's preferences and
     // expose unrelated recent documents in a portable copy.
-    if !matches!(resolved.rule, craft::settings::Rule::Platform | craft::settings::Rule::Fallback) {
+    if cfg!(target_os = "macos") || !matches!(resolved.rule, craft::settings::Rule::Platform | craft::settings::Rule::Fallback) {
         return resolved.dir.iter().cloned().collect();
     }
     let mut folders: Vec<_> = resolved.dir.iter().cloned().collect();

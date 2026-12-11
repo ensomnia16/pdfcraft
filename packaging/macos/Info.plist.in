@@ -48,13 +48,13 @@
     <string>nb</string>
   </array>
   <key>CFBundleDisplayName</key>
-  <string>PdfCraft</string>
+  <string>PdfCraft SC</string>
   <key>CFBundleName</key>
-  <string>PdfCraft</string>
+  <string>PdfCraft SC</string>
   <key>CFBundleExecutable</key>
   <string>PdfCraft</string>
   <key>CFBundleIdentifier</key>
-  <string>ai.storyteller.pdfcraft</string>
+  <string>io.github.ensomnia16.pdfcraft-sc</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundlePackageType</key>

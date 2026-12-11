@@ -26,7 +26,7 @@ use crate::PdfCraftApp;
 pub const AUTOSAVE_SECS: f64 = 60.0;
 
 /// The folder an earlier PdfCraft kept its recovery entries in (the portable data folder's
-/// `Recovery`, else `~/Library/Application Support/PdfCraft/Recovery` on macOS,
+/// `Recovery`, else `~/Library/Application Support/PdfCraft SC/Recovery` on macOS,
 /// `%LOCALAPPDATA%\PdfCraft\Recovery` on Windows, `$XDG_DATA_HOME/pdfcraft/recovery` elsewhere).
 /// What a crash left there is adopted into the current folder.
 pub fn default_dir() -> Option<PathBuf> {
@@ -38,7 +38,12 @@ pub fn default_dir() -> Option<PathBuf> {
     }
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     if cfg!(target_os = "macos") {
-        env("HOME").map(|h| h.join("Library/Application Support/PdfCraft/Recovery"))
+        #[cfg(target_os = "macos")]
+        {
+            crate::settings::resolution().dir.as_ref().map(|dir| dir.join("Recovery"))
+        }
+        #[cfg(not(target_os = "macos"))]
+        None
     } else if cfg!(windows) {
         env("LOCALAPPDATA").map(|d| d.join("PdfCraft").join("Recovery"))
     } else {
@@ -50,6 +55,9 @@ pub fn default_dir() -> Option<PathBuf> {
 /// into it. The app's constructor takes it through its services.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn prepare_platform_recovery_dir() -> Option<PathBuf> {
+    if cfg!(target_os = "macos") {
+        return default_dir();
+    }
     if let Some(root) = crate::settings::nightly_profile_root() {
         return Some(root.join("autosave"));
     }
@@ -75,7 +83,12 @@ pub fn default_dictionary_dir() -> Option<PathBuf> {
     }
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     if cfg!(target_os = "macos") {
-        env("HOME").map(|h| h.join("Library/Application Support/PdfCraft/Dictionary"))
+        #[cfg(target_os = "macos")]
+        {
+            crate::settings::resolution().dir.as_ref().map(|dir| dir.join("Dictionary"))
+        }
+        #[cfg(not(target_os = "macos"))]
+        None
     } else if cfg!(windows) {
         env("LOCALAPPDATA").map(|d| d.join("PdfCraft").join("Dictionary"))
     } else {

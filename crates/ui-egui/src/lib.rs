@@ -15,6 +15,8 @@
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.pdfcraft.png")),
     accent: Some([0xb7, 0x02, 0x28]),
+    repo: "ensomnia16/pdfcraft",
+    bundle_id_override: if cfg!(target_os = "macos") { Some("io.github.ensomnia16.pdfcraft-sc") } else { None },
     ..craft::update::suite::PDFCRAFT
 };
 

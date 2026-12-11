@@ -61,8 +61,10 @@ mod window_placement;
 mod windows_manifest;
 
 /// Freedesktop app id: the `.desktop` file name and the hicolor icon name.
-const APP_ID: &str = "ai.storyteller.pdfcraft";
+const APP_ID: &str = if cfg!(target_os = "macos") { "io.github.ensomnia16.pdfcraft-sc" } else { "ai.storyteller.pdfcraft" };
 const NIGHTLY_APP_ID: &str = "ai.storyteller.pdfcraft.nightly";
+const APP_TITLE: &str = if cfg!(target_os = "macos") { "PdfCraft SC" } else { "PdfCraft" };
+const DEFAULT_LANGUAGE: &str = if cfg!(target_os = "macos") { "zh-hans" } else { pdfcraft_ui_egui::i18n::AUTO };
 
 /// The app icon (assets/app-icon/README.md). macOS gets the version on Apple's icon grid, with a
 /// transparent margin; Windows and Linux get the full-bleed tile.
@@ -85,7 +87,7 @@ fn app_id() -> &'static str {
 }
 
 fn app_title() -> &'static str {
-    if is_nightly() { "PdfCraft Nightly" } else { "PdfCraft" }
+    if is_nightly() { "PdfCraft Nightly" } else { APP_TITLE }
 }
 
 fn app_icon_png() -> &'static [u8] {
@@ -202,7 +204,7 @@ fn portable() -> bool {
 /// folder is left alone when the new one already exists or the move fails. A portable copy leaves
 /// the per-user folders alone.
 fn migrate_legacy_folders() {
-    if is_nightly() || portable() {
+    if cfg!(target_os = "macos") || is_nightly() || portable() {
         return;
     }
     let mut moves = vec![(eframe::storage_dir("PrintCraft"), eframe::storage_dir("PdfCraft"))];
@@ -320,7 +322,7 @@ fn main() -> eframe::Result {
     // Records logged until now are written to it first.
     let data_dir = if let Some(root) = launch_profile::current().root() {
         Some(root.to_path_buf())
-    } else if portable() {
+    } else if cfg!(target_os = "macos") || portable() {
         settings_dir()
     } else {
         eframe::storage_dir("PdfCraft")
@@ -588,11 +590,11 @@ impl Launch {
 }
 
 /// The language the interface starts in: the last valid `--language`, else the saved preference,
-/// else the system's, as the app applies them once it is created.
+/// else the build's default, as the app applies them once it is created.
 fn startup_lang(saved: Option<&str>, options: &[(String, String)]) -> pdfcraft_ui_egui::i18n::Lang {
-    use pdfcraft_ui_egui::i18n::{AUTO, Lang, normalize_pref};
+    use pdfcraft_ui_egui::i18n::{Lang, normalize_pref};
     let given = options.iter().rev().filter(|(key, _)| key == "language").find_map(|(_, value)| normalize_pref(value));
-    Lang::from_pref(given.or_else(|| saved.and_then(normalize_pref)).unwrap_or(AUTO))
+    Lang::from_pref(given.or_else(|| saved.and_then(normalize_pref)).unwrap_or(DEFAULT_LANGUAGE))
 }
 
 /// Installs the framework runtime on eframe's context, with the root window's frame and the
@@ -705,6 +707,12 @@ fn app_creator<'a>(
         startup_stage(startup_time, "applying preferences");
         let settings = pdfcraft_ui_egui::settings::open();
         app.apply_settings(settings.get());
+        if cfg!(target_os = "macos")
+            && settings.get().behavior.language.as_deref().and_then(pdfcraft_ui_egui::i18n::normalize_pref).is_none()
+            && let Err(error) = app.set_option(&cc.egui_ctx, "language", DEFAULT_LANGUAGE)
+        {
+            log::warn!("default interface language: {error}");
+        }
         app.attach_settings(settings);
         #[cfg(target_os = "windows")]
         if let Some(window) = cc.winit_window() {
@@ -1074,8 +1082,8 @@ mod tests;
 #[cfg(test)]
 mod nightly_bootstrap_tests {
     use super::{
-        APP_ICON_PNG, APP_ID, app_icon_png, app_id, app_title, built_version, initialize_nightly_process_identity, is_nightly, nightly_version_line,
-        refusal_dialog,
+        APP_ICON_PNG, APP_ID, APP_TITLE, app_icon_png, app_id, app_title, built_version, initialize_nightly_process_identity, is_nightly,
+        nightly_version_line, refusal_dialog,
     };
     use crate::build_flavor::BuildFlavor;
 
@@ -1083,7 +1091,7 @@ mod nightly_bootstrap_tests {
     fn stable_defaults_and_nightly_version_line() {
         assert!(!is_nightly());
         assert_eq!(app_id(), APP_ID);
-        assert_eq!(app_title(), "PdfCraft");
+        assert_eq!(app_title(), APP_TITLE);
         assert_eq!(app_icon_png(), APP_ICON_PNG);
         assert!(!built_version().is_empty());
         assert_eq!(nightly_version_line(), format!("PdfCraft {} (nightly-v1)", built_version()));

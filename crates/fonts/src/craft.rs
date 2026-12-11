@@ -310,10 +310,7 @@ mod tests {
     }
 
     /// `build.rs` embeds the Japanese CJK faces whole and any other CJK face only up to
-    /// `MAX_OTHER_CJK_BYTES` (the explicitly pinned native-only LXGW UI fallback has a separate
-    /// 16 MiB cap), so a checkout with a large Chinese or Korean face (craft-fonts has the
-    /// 16.4 MB Noto Sans CJK SC) leaves it out. The four Japanese faces of the pinned craft-fonts
-    /// are 24.1 MB.
+    /// `MAX_OTHER_CJK_BYTES`; the native-only Noto Sans CJK SC face has a 16 MiB cap.
     #[test]
     fn cjk_faces_follow_the_size_rule() {
         use crate::cjk_scripts::{MAX_NATIVE_UI_CJK_BYTES, MAX_OTHER_CJK_BYTES, NATIVE_UI_CJK_FAMILIES, WHOLE_CJK_FAMILIES, is_cjk_script};

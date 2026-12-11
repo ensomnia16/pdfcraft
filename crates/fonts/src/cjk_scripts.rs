@@ -8,9 +8,9 @@ pub const WHOLE_CJK_FAMILIES: [&str; 3] = ["Shippori Mincho", "BIZ UDPGothic", "
 /// Any other CJK face over this size is left out.
 pub const MAX_OTHER_CJK_BYTES: u64 = 4 << 20;
 
-/// Reviewed native-only UI fallback from the separate Chinese manifest.
+/// Native-only UI fallback from craft-fonts.
 /// It is never included in the browser payload. Other CJK families keep the 4 MiB cap.
-pub const NATIVE_UI_CJK_FAMILIES: [&str; 1] = ["LXGW WenKai Lite"];
+pub const NATIVE_UI_CJK_FAMILIES: [&str; 1] = ["Noto Sans CJK SC"];
 pub const MAX_NATIVE_UI_CJK_BYTES: u64 = 16 << 20;
 
 /// ISO 15924 codes of the Han, Japanese and Korean scripts, Hangul on its own included.
@@ -49,7 +49,7 @@ pub fn cjk_cap_bytes(family: &str, wasm: bool) -> u64 {
 /// Decide whether a CJK face is embedded, skipped, or rejected.
 ///
 /// The Japanese document/UI families are embedded whole. Every other CJK family uses its cap;
-/// `required` marks the native Simplified Chinese manifest of a `CRAFT_FONTS_REQUIRED` build,
+/// `required` marks the native Simplified Chinese face of a `CRAFT_FONTS_REQUIRED` build,
 /// where an over-cap face must fail instead of quietly disappearing.
 pub fn cjk_size_decision(family: &str, bytes: u64, wasm: bool, required: bool) -> CjkSizeDecision {
     if WHOLE_CJK_FAMILIES.contains(&family) {
@@ -84,14 +84,15 @@ mod tests {
     #[test]
     fn a_required_native_chinese_face_over_its_cap_is_rejected_not_skipped() {
         let at_cap = MAX_NATIVE_UI_CJK_BYTES;
-        assert_eq!(cjk_size_decision("LXGW WenKai Lite", at_cap, false, true), CjkSizeDecision::Embed);
-        assert_eq!(cjk_size_decision("LXGW WenKai Lite", at_cap + 1, false, true), CjkSizeDecision::Reject);
-        assert_eq!(cjk_size_decision("LXGW WenKai Lite", at_cap + 1, false, false), CjkSizeDecision::Skip);
+        let [hans] = NATIVE_UI_CJK_FAMILIES;
+        assert_eq!(cjk_size_decision(hans, at_cap, false, true), CjkSizeDecision::Embed);
+        assert_eq!(cjk_size_decision(hans, at_cap + 1, false, true), CjkSizeDecision::Reject);
+        assert_eq!(cjk_size_decision(hans, at_cap + 1, false, false), CjkSizeDecision::Skip);
         // The web build keeps the smaller general cap even for the native Chinese family.
-        assert_eq!(cjk_size_decision("LXGW WenKai Lite", MAX_OTHER_CJK_BYTES + 1, true, true), CjkSizeDecision::Reject);
+        assert_eq!(cjk_size_decision(hans, MAX_OTHER_CJK_BYTES + 1, true, true), CjkSizeDecision::Reject);
         // Japanese document/UI families are embedded whole.
         assert_eq!(cjk_size_decision("BIZ UDPGothic", u64::MAX, false, true), CjkSizeDecision::Embed);
-        assert_eq!(cjk_cap_bytes("LXGW WenKai Lite", false), MAX_NATIVE_UI_CJK_BYTES);
-        assert_eq!(cjk_cap_bytes("LXGW WenKai Lite", true), MAX_OTHER_CJK_BYTES);
+        assert_eq!(cjk_cap_bytes(hans, false), MAX_NATIVE_UI_CJK_BYTES);
+        assert_eq!(cjk_cap_bytes(hans, true), MAX_OTHER_CJK_BYTES);
     }
 }
